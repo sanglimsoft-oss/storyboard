@@ -31,6 +31,9 @@ abstract class BoardStore {
   Future<Board> load(String id);
   Future<void> save(String id, Board board);
   Future<void> rename(String id, String name);
+
+  /// Copies the board with its frames and pictures and returns the new id.
+  Future<String> duplicate(String id, String name);
   Future<void> delete(String id);
 
   /// Copies a picture into the board and returns the name a frame refers to.
@@ -157,6 +160,21 @@ class FileBoardStore implements BoardStore {
   Future<void> rename(String id, String name) => _locked(
     () => _write('${_dir(id)}/meta.json', jsonEncode({'name': name})),
   );
+
+  @override
+  Future<String> duplicate(String id, String name) => _locked(() async {
+    final copy = 'b${DateTime.now().microsecondsSinceEpoch}';
+    await Directory(_dir(copy)).create(recursive: true);
+    await for (final file in Directory(_dir(id)).list()) {
+      final leaf = file.uri.pathSegments.last;
+      if (file is! File || leaf.endsWith('.tmp')) continue;
+      await file.copy('${_dir(copy)}/$leaf');
+    }
+    await _write('${_dir(copy)}/meta.json', jsonEncode({'name': name}));
+    // Copied files keep their old time; the copy belongs at the top.
+    await File('${_dir(copy)}/$boardFileName').setLastModified(DateTime.now());
+    return copy;
+  });
 
   @override
   Future<void> delete(String id) => _locked(() async {

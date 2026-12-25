@@ -89,6 +89,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
   }
 
+  Future<void> _duplicate(BoardSummary board) async {
+    final name = context.tr('${board.name} copy', '${board.name} 사본');
+    await _guard(() async {
+      final store = await ref.read(boardStoreProvider.future);
+      await store.duplicate(board.id, name);
+    });
+  }
+
   Future<void> _delete(BoardSummary board) async {
     final yes = await showDialog<bool>(
       context: context,
@@ -229,16 +237,19 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ),
                   ),
                 ),
-                PopupMenuButton<bool>(
-                  onSelected: (rename) =>
-                      rename ? _rename(board) : _delete(board),
+                PopupMenuButton<Future<void> Function(BoardSummary)>(
+                  onSelected: (action) => action(board),
                   itemBuilder: (context) => [
                     PopupMenuItem(
-                      value: true,
+                      value: _rename,
                       child: Text(context.tr('Rename', '이름 바꾸기')),
                     ),
                     PopupMenuItem(
-                      value: false,
+                      value: _duplicate,
+                      child: Text(context.tr('Duplicate', '복제')),
+                    ),
+                    PopupMenuItem(
+                      value: _delete,
                       child: Text(context.tr('Delete', '삭제')),
                     ),
                   ],

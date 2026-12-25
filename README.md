@@ -12,6 +12,7 @@ Everything stays on the device: no account, no server, no ads, no tracking.
 ## Features
 
 - Pen and eraser with adjustable size and a color palette; pen pressure with a stylus
+- Duplicate a whole board
 - Add, duplicate, delete and reorder frames
 - Onion skin of neighboring frames
 - A photo from your library as a frame background

@@ -49,6 +49,14 @@ class MemoryBoardStore implements BoardStore {
   Future<void> rename(String id, String name) async => names[id] = name;
 
   @override
+  Future<String> duplicate(String id, String name) async {
+    final copy = '$id-copy';
+    names[copy] = name;
+    boards[copy] = boards[id]!;
+    return copy;
+  }
+
+  @override
   Future<void> delete(String id) async => boards.remove(id);
 
   @override
