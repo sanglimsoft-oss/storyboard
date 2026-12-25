@@ -2,16 +2,37 @@
 
 Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 스토리보드 & 플립북
 
-**Status:** in development. The app screens are not finished yet.
+Draw frame by frame and play it back. English and Korean, light and dark.
+Everything stays on the device: no account, no server, no ads, no tracking.
+
+## Features
+
+- Pen and eraser with adjustable size and a color palette; pen pressure with a stylus
+- Add, duplicate, delete and reorder frames
+- Onion skin of neighboring frames
+- A photo from your library as a frame background
+- Undo and redo
+- Playback at 1–30 fps, looping or back and forth
+- Storyboard sheet with a note per frame, exported as PNG pages
+- Animated GIF export
+- Side panel layout for tablets in landscape
+
+Not included: layers, sound, vector editing, fill tool, video (MP4) export,
+cloud sync.
+
+## Layout
 
 - `lib/` — the Flutter app
 - `packages/storyboard_core/` — the logic, in pure Dart
 
 ## Build
 
+Requires Flutter 3.47 or later. iOS 15.0 or later.
+
 ```sh
 flutter pub get
 flutter run
+flutter test
 ```
 
 ## License

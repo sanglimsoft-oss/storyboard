@@ -16,6 +16,10 @@ dependencies:
   url_launcher: ^6.3.0
   storyboard_core:
     path: packages/storyboard_core
+  path_provider: ^2.1.7
+  image_picker: ^1.2.4
+  share_plus: ^13.3.1
+  image: ^4.14.0
 
 dev_dependencies:
   flutter_test:

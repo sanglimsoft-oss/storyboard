@@ -26,6 +26,15 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ko</string>
+	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Used to put a photo you choose behind a frame.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Used to save an exported animation or storyboard to your photos.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
