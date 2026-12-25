@@ -5,6 +5,10 @@ Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 스토리�
 Draw frame by frame and play it back. English and Korean, light and dark.
 Everything stays on the device: no account, no server, no ads, no tracking.
 
+| Boards | Draw | Storyboard sheet |
+|---|---|---|
+| <img src="docs/home.png" width="240" alt="List of boards"> | <img src="docs/editor.png" width="240" alt="Frame editor with drawing tools"> | <img src="docs/sheet.png" width="240" alt="Frames laid out with their notes"> |
+
 ## Features
 
 - Pen and eraser with adjustable size and a color palette; pen pressure with a stylus
