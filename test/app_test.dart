@@ -86,6 +86,9 @@ Future<void> createBoard(WidgetTester tester, {String? name}) async {
   await tester.pumpAndSettle();
 }
 
+/// `tester.pageBack` only knows the English tooltip, so it fails in Korean.
+Future<void> goBack(WidgetTester tester) => tester.tap(find.byType(BackButton));
+
 /// Lets the delayed autosave run.
 Future<void> settleSave(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
@@ -159,10 +162,10 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         expect(tester.takeException(), isNull);
-        await tester.pageBack();
+        await goBack(tester);
         await tester.pumpAndSettle();
       }
-      await tester.pageBack();
+      await goBack(tester);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
