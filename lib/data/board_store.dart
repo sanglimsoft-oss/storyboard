@@ -58,25 +58,28 @@ class FileBoardStore implements BoardStore {
 
   String _dir(String id) => '${root.path}/$id';
 
-  Future<void> _write(String path, String text) async {
-    if (_written[path] == text) return;
+  /// Returns false when the file already holds [text].
+  Future<bool> _write(String path, String text) async {
+    if (_written[path] == text) return false;
     final temp = File('$path.tmp');
     await temp.writeAsString(text, flush: true);
     await temp.rename(path);
     _written[path] = text;
+    return true;
   }
 
   Future<void> _writeBoard(String id, Board board) async {
     final dir = _dir(id);
+    var changed = false;
     for (var i = 0; i < board.frames.length; i++) {
       final frame = board.frames[i];
       final text = _encoded[frame] ??= jsonEncode({
         'version': 1,
         ...frame.toJson(),
       });
-      await _write('$dir/${frameFileName(i)}', text);
+      if (await _write('$dir/${frameFileName(i)}', text)) changed = true;
     }
-    await _write(
+    final rewritten = await _write(
       '$dir/$boardFileName',
       jsonEncode({
         'version': 1,
@@ -86,6 +89,10 @@ class FileBoardStore implements BoardStore {
         'frameCount': board.frames.length,
       }),
     );
+    // The list sorts by this file's time, so a drawing-only edit touches it.
+    if (changed && !rewritten) {
+      await File('$dir/$boardFileName').setLastModified(DateTime.now());
+    }
   }
 
   @override
@@ -104,13 +111,17 @@ class FileBoardStore implements BoardStore {
         final cover = jsonDecode(
           await File('${entry.path}/${frameFileName(0)}').readAsString(),
         );
+        final width = head['width'] as int;
+        final height = head['height'] as int;
+        // A card cannot be laid out around a board without a size.
+        if (width <= 0 || height <= 0) continue;
         found.add((
           await file.lastModified(),
           BoardSummary(
             id: id,
             name: meta['name'] as String,
-            width: head['width'] as int,
-            height: head['height'] as int,
+            width: width,
+            height: height,
             frameCount: head['frameCount'] as int,
             cover: Frame.fromJson(cover),
           ),

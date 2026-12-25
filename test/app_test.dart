@@ -1,12 +1,15 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:storyboard/app.dart';
 import 'package:storyboard/data/board_store.dart';
 import 'package:storyboard/features/editor/canvas_view.dart';
 import 'package:storyboard/features/export/exporter.dart';
+import 'package:storyboard/features/export/gif_worker.dart';
 import 'package:storyboard_core/storyboard_core.dart';
 
 class MemoryBoardStore implements BoardStore {
@@ -168,6 +171,50 @@ void main() {
   test('GIF delays add up to the chosen speed', () {
     expect(gifDelays(12, 12).reduce((a, b) => a + b), 100);
     expect(gifSize(Board(width: 1280, height: 720), 480), (480, 270));
+  });
+
+  test('an edited board moves to the front of the list', () async {
+    final dir = await Directory.systemTemp.createTemp('boards');
+    addTearDown(() => dir.delete(recursive: true));
+    final store = FileBoardStore(dir);
+    final first = await store.create('First', 100, 100);
+    final second = await store.create('Second', 100, 100);
+    final past = DateTime(2020);
+    File('${dir.path}/$first/$boardFileName').setLastModifiedSync(past);
+    File('${dir.path}/$second/$boardFileName').setLastModifiedSync(past);
+    // Only a frame file changes: same size, speed and frame count.
+    await store.save(
+      first,
+      Board(width: 100, height: 100, frames: [Frame(note: 'x')]),
+    );
+    expect((await store.list()).first.id, first);
+  });
+
+  test('a damaged board is left out of the list', () async {
+    final dir = await Directory.systemTemp.createTemp('boards');
+    addTearDown(() => dir.delete(recursive: true));
+    final store = FileBoardStore(dir);
+    final bad = await store.create('Bad', 100, 100);
+    final good = await store.create('Good', 100, 100);
+    File('${dir.path}/$bad/$boardFileName').writeAsStringSync(
+      '{"version":1,"width":0,"height":100,"fps":12,"frameCount":1}',
+    );
+    expect([for (final b in await store.list()) b.id], [good]);
+  });
+
+  test('the GIF worker keeps every frame and its delay', () async {
+    final worker = await GifWorker.start();
+    addTearDown(worker.close);
+    for (final (red, blue, delay) in [(255, 0, 8), (0, 255, 9)]) {
+      final pixels = Uint8List.fromList([
+        for (var i = 0; i < 16; i++) ...[red, 0, blue, 255],
+      ]);
+      await worker.add(pixels, 4, 4, delay);
+    }
+    final gif = img.decodeGif(await worker.finish())!;
+    expect(gif.numFrames, 2);
+    expect([for (final f in gif.frames) f.frameDuration], [80, 90]);
+    expect(gif.frames.last.getPixel(0, 0).b, greaterThan(200));
   });
 
   test('a board survives a round trip through files', () async {

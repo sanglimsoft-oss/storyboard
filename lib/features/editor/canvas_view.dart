@@ -56,7 +56,11 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           .read(editorProvider(widget.session).notifier)
           .addStroke(
             Stroke(
-              points: simplifyPoints(_points, 0.5),
+              // Simplifying looks at positions only and would flatten
+              // the pressure of a pencil line.
+              points: _points.every((p) => p.pressure == _points.first.pressure)
+                  ? simplifyPoints(_points, 0.5)
+                  : _points,
               width: editor.width,
               color: editor.color,
               eraser: editor.tool == Tool.eraser,
@@ -117,7 +121,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
             if (_pointer != null || (_stylusSeen && !stylus)) return;
             if (!paper.contains(e.localPosition)) return;
             _pointer = e.pointer;
-            _frame = state.frame;
+            // Read now: the last stroke may not have rebuilt this widget yet.
+            _frame = ref.read(editorProvider(widget.session)).frame;
             _points
               ..clear()
               ..add(_point(e, paper, scale));
