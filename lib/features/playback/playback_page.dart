@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 import 'package:storyboard_core/storyboard_core.dart';
 
 import '../../core/l10n.dart';
@@ -85,7 +86,26 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage>
     final board = ref.watch(provider.select((s) => s.board));
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Playback', '재생'))),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: _playing ? Icons.pause : Icons.play_arrow,
+          tooltip: _playing
+              ? context.tr('Pause', '일시정지')
+              : context.tr('Play', '재생'),
+          onPressed: _toggle,
+        ),
+        title: context.tr(
+          'Frames: ${board.frames.length}',
+          '프레임 ${board.frames.length}장',
+        ),
+        caption: context.tr(
+          '${(board.frames.length / board.fps).toStringAsFixed(1)} s a round',
+          '한 번에 ${(board.frames.length / board.fps).toStringAsFixed(1)}초',
+        ),
+        onTap: _toggle,
+      ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
@@ -106,13 +126,6 @@ class _PlaybackPageState extends ConsumerState<PlaybackPage>
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  IconButton.filled(
-                    tooltip: _playing
-                        ? context.tr('Pause', '일시정지')
-                        : context.tr('Play', '재생'),
-                    icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
-                    onPressed: _toggle,
-                  ),
                   Expanded(
                     child: Slider(
                       min: 1,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/app_info.dart';
 import '../../core/l10n.dart';
@@ -117,6 +118,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   @override
   Widget build(BuildContext context) {
     final boards = ref.watch(boardListProvider);
+    final latest = boards.value?.firstOrNull;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr(AppInfo.nameEn, AppInfo.nameKo)),
@@ -130,10 +132,17 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _create,
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('New board', '새 보드')),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.add,
+          tooltip: context.tr('New board', '새 보드'),
+          onPressed: _create,
+        ),
+        title: latest == null
+            ? context.tr('New board', '새 보드')
+            : context.tr('Continue', '이어 그리기'),
+        caption: latest?.name,
+        onTap: latest == null ? _create : () => _open(latest.id, latest.name),
       ),
       body: switch (boards) {
         AsyncValue(:final value?) when value.isEmpty => Center(
@@ -141,20 +150,20 @@ class _HomePageState extends ConsumerState<HomePage> {
             padding: const EdgeInsets.all(32),
             child: Text(
               context.tr(
-                'No boards yet. Create one, draw frame by frame and play it back.',
-                '아직 보드가 없습니다. 새 보드를 만들어 한 장씩 그리고 재생해 보세요.',
+                'No boards yet. Draw frame by frame and play it back.',
+                '아직 보드가 없습니다. 한 장씩 그리고 재생해 보세요.',
               ),
               textAlign: TextAlign.center,
             ),
           ),
         ),
         AsyncValue(:final value?) => GridView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+          padding: const EdgeInsets.all(SlGap.m),
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 260,
-            mainAxisExtent: 170 + MediaQuery.textScalerOf(context).scale(40),
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
+            maxCrossAxisExtent: 220,
+            mainAxisExtent: 130 + MediaQuery.textScalerOf(context).scale(40),
+            crossAxisSpacing: SlGap.s,
+            mainAxisSpacing: SlGap.s,
           ),
           itemCount: value.length,
           itemBuilder: (context, i) => _card(value[i]),
@@ -169,56 +178,76 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Widget _card(BoardSummary board) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () => _open(board.id, board.name),
-      child: Column(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Center(
-                child: FrameThumbnail(
-                  boardId: board.id,
-                  size: Size(board.width.toDouble(), board.height.toDouble()),
-                  frame: board.cover,
+  Widget _card(BoardSummary board) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      borderRadius: slCorners,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _open(board.id, board.name),
+        child: Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(SlGap.s),
+                child: Center(
+                  child: FrameThumbnail(
+                    boardId: board.id,
+                    size: Size(board.width.toDouble(), board.height.toDouble()),
+                    frame: board.cover,
+                  ),
                 ),
               ),
             ),
-          ),
-          ListTile(
-            dense: true,
-            contentPadding: const EdgeInsets.only(left: 12),
-            title: Text(
-              board.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              context.tr(
-                'Frames: ${board.frameCount}',
-                '프레임 ${board.frameCount}장',
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: PopupMenuButton<bool>(
-              onSelected: (rename) => rename ? _rename(board) : _delete(board),
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: true,
-                  child: Text(context.tr('Rename', '이름 바꾸기')),
+            Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 0, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          board.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        Text(
+                          context.tr(
+                            'Frames: ${board.frameCount}',
+                            '프레임 ${board.frameCount}장',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                PopupMenuItem(
-                  value: false,
-                  child: Text(context.tr('Delete', '삭제')),
+                PopupMenuButton<bool>(
+                  onSelected: (rename) =>
+                      rename ? _rename(board) : _delete(board),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: true,
+                      child: Text(context.tr('Rename', '이름 바꾸기')),
+                    ),
+                    PopupMenuItem(
+                      value: false,
+                      child: Text(context.tr('Delete', '삭제')),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/l10n.dart';
@@ -81,7 +82,22 @@ class _ExportPageState extends ConsumerState<ExportPage> {
     final (width, height) = gifSize(board, _longSide);
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('Export', '내보내기'))),
+      bottomNavigationBar: ActionDock(
+        // The share sheet points at this button on a tablet.
+        action: Builder(
+          builder: (context) => ActionDot(
+            icon: Icons.ios_share,
+            tooltip: context.tr('Export and share', '만들어서 공유'),
+            onPressed: busy ? null : () => _export(context),
+          ),
+        ),
+        title: context.tr('Export and share', '만들어서 공유'),
+        caption: _format == ExportFormat.gif
+            ? 'GIF'
+            : context.tr('Sheet PNG', '시트 PNG'),
+      ),
       body: SafeArea(
+        bottom: false,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -152,13 +168,6 @@ class _ExportPageState extends ConsumerState<ExportPage> {
               LinearProgressIndicator(value: _progress),
               const SizedBox(height: 16),
             ],
-            Builder(
-              builder: (context) => FilledButton.icon(
-                icon: const Icon(Icons.ios_share),
-                label: Text(context.tr('Export and share', '만들어서 공유')),
-                onPressed: busy ? null : () => _export(context),
-              ),
-            ),
           ],
         ),
       ),

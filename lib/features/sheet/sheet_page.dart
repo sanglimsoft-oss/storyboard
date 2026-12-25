@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/l10n.dart';
 import '../../render/frame_thumbnail.dart';
@@ -18,23 +19,29 @@ class SheetPage extends ConsumerWidget {
     final board = ref.watch(editorProvider(session).select((s) => s.board));
     final size = Size(board.width.toDouble(), board.height.toDouble());
     final theme = Theme.of(context);
+    void export() => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ExportPage(session: session, format: ExportFormat.sheet),
+      ),
+    );
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr('Storyboard', '스토리보드')),
-        actions: [
-          IconButton(
-            tooltip: context.tr('Export sheet', '시트 내보내기'),
-            icon: const Icon(Icons.ios_share),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    ExportPage(session: session, format: ExportFormat.sheet),
-              ),
-            ),
-          ),
-        ],
+      appBar: AppBar(title: Text(context.tr('Storyboard', '스토리보드'))),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.ios_share,
+          tooltip: context.tr('Export sheet', '시트 내보내기'),
+          onPressed: export,
+        ),
+        title: context.tr('Export sheet', '시트 내보내기'),
+        caption: context.tr(
+          'Frames: ${board.frames.length}',
+          '프레임 ${board.frames.length}장',
+        ),
+        onTap: export,
       ),
       body: SafeArea(
+        bottom: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final columns = (constraints.maxWidth / 280).floor().clamp(2, 5);

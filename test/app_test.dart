@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 import 'package:storyboard/app.dart';
 import 'package:storyboard/data/board_store.dart';
 import 'package:storyboard/features/editor/canvas_view.dart';
@@ -79,7 +80,7 @@ Future<MemoryBoardStore> pumpApp(
 }
 
 Future<void> createBoard(WidgetTester tester, {String? name}) async {
-  await tester.tap(find.byType(FloatingActionButton));
+  await tester.tap(find.byType(ActionDot));
   await tester.pumpAndSettle();
   if (name != null) await tester.enterText(find.byType(TextField), name);
   await tester.tap(find.byType(FilledButton));

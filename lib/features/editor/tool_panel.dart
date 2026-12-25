@@ -170,7 +170,8 @@ class ToolRail extends ConsumerWidget {
       isSelected: selected,
       style: selected
           ? IconButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
             )
           : null,
       icon: Icon(icon, color: color),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/l10n.dart';
 import '../export/export_page.dart';
@@ -59,6 +60,11 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         ),
       );
     });
+    final (frames, fps) = ref.watch(
+      provider.select((s) => (s.board.frames.length, s.board.fps)),
+    );
+    final seconds = (frames / fps).toStringAsFixed(1);
+    void play() => _push(PlaybackPage(session: session));
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) ref.read(provider.notifier).flush();
@@ -67,11 +73,6 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         appBar: AppBar(
           title: Text(session.name, overflow: TextOverflow.ellipsis),
           actions: [
-            IconButton(
-              tooltip: context.tr('Play', '재생'),
-              icon: const Icon(Icons.play_arrow),
-              onPressed: () => _push(PlaybackPage(session: session)),
-            ),
             IconButton(
               tooltip: context.tr('Storyboard sheet', '스토리보드 한 장 보기'),
               icon: const Icon(Icons.grid_view),
@@ -84,7 +85,21 @@ class _EditorPageState extends ConsumerState<EditorPage> {
             ),
           ],
         ),
+        bottomNavigationBar: ActionDock(
+          action: ActionDot(
+            icon: Icons.play_arrow,
+            tooltip: context.tr('Play', '재생'),
+            onPressed: play,
+          ),
+          title: context.tr('Play', '재생'),
+          caption: context.tr(
+            'Frames: $frames · $seconds s',
+            '프레임 $frames장 · $seconds초',
+          ),
+          onTap: play,
+        ),
         body: SafeArea(
+          bottom: false,
           child: LayoutBuilder(
             builder: (context, constraints) {
               final wide =
@@ -92,6 +107,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                   constraints.maxWidth > constraints.maxHeight;
               return Column(
                 children: [
+                  FrameStrip(session: session),
                   Expanded(
                     child: Row(
                       children: [
@@ -110,7 +126,6 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                       ],
                     ),
                   ),
-                  FrameStrip(session: session),
                 ],
               );
             },
