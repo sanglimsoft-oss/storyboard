@@ -46,7 +46,9 @@ class _FrameStripState extends ConsumerState<FrameStrip> {
   @override
   Widget build(BuildContext context) {
     final provider = editorProvider(widget.session);
-    final state = ref.watch(provider);
+    // Tool, colour and width changes leave the strip as it is.
+    ref.watch(provider.select((s) => (s.board, s.index)));
+    final state = ref.read(provider);
     final editor = ref.read(provider.notifier);
     final size = Size(
       state.board.width.toDouble(),
