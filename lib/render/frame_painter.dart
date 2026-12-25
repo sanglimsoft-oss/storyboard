@@ -3,6 +3,28 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:storyboard_core/storyboard_core.dart';
 
+/// Keeps the finished part of the line being drawn, so a new point converts
+/// only its end. A segment is finished once the point after it exists.
+class LiveStrokeCache {
+  Path _joined = Path();
+  int _joinedCount = 0;
+  final _segments = <Path>[];
+
+  /// Forgets the line; call when another one starts.
+  void reset() {
+    _joined = Path();
+    _joinedCount = 0;
+    _segments.clear();
+  }
+}
+
+/// Segment [i] of the curve through [points], from its neighbours only.
+CubicSegment _segmentAt(List<StrokePoint> points, int i) {
+  final from = i == 0 ? 0 : i - 1;
+  final to = i + 3 < points.length ? i + 3 : points.length;
+  return catmullRomToBezier(points.sublist(from, to))[i - from];
+}
+
 /// Draws one pen or eraser line in board units.
 ///
 /// Eraser lines clear pixels, so call this inside a layer of its own.
@@ -11,8 +33,9 @@ void drawStroke(
   List<StrokePoint> points,
   double width,
   int color,
-  bool eraser,
-) {
+  bool eraser, [
+  LiveStrokeCache? cache,
+]) {
   if (points.isEmpty) return;
   final paint = Paint()
     ..color = eraser ? const Color(0xFF000000) : Color(color)
@@ -28,7 +51,6 @@ void drawStroke(
     );
     return;
   }
-  final segments = catmullRomToBezier(points);
   Path pathOf(CubicSegment s, [Path? into]) =>
       (into ?? (Path()..moveTo(s.start.x, s.start.y)))..cubicTo(
         s.control1.x,
@@ -38,18 +60,47 @@ void drawStroke(
         s.end.x,
         s.end.y,
       );
+  final count = points.length - 1;
+  double widthOf(int i) =>
+      width * (points[i].pressure + points[i + 1].pressure) / 2;
   if (points.every((p) => p.pressure == points.first.pressure)) {
-    Path? path;
-    for (final s in segments) {
-      path = pathOf(s, path);
-    }
     paint.strokeWidth = width * points.first.pressure;
-    canvas.drawPath(path!, paint);
-  } else {
-    for (final s in segments) {
+    if (cache == null) {
+      Path? path;
+      for (final s in catmullRomToBezier(points)) {
+        path = pathOf(s, path);
+      }
+      canvas.drawPath(path!, paint);
+      return;
+    }
+    for (; cache._joinedCount < count - 1; cache._joinedCount++) {
+      final s = _segmentAt(points, cache._joinedCount);
+      if (cache._joinedCount == 0) {
+        cache._joined = pathOf(s);
+      } else {
+        pathOf(s, cache._joined);
+      }
+    }
+    final last = _segmentAt(points, count - 1);
+    canvas.drawPath(
+      pathOf(last, count == 1 ? null : Path.from(cache._joined)),
+      paint,
+    );
+  } else if (cache == null) {
+    for (final s in catmullRomToBezier(points)) {
       paint.strokeWidth = width * (s.start.pressure + s.end.pressure) / 2;
       canvas.drawPath(pathOf(s), paint);
     }
+  } else {
+    while (cache._segments.length < count - 1) {
+      cache._segments.add(pathOf(_segmentAt(points, cache._segments.length)));
+    }
+    for (var i = 0; i < count - 1; i++) {
+      paint.strokeWidth = widthOf(i);
+      canvas.drawPath(cache._segments[i], paint);
+    }
+    paint.strokeWidth = widthOf(count - 1);
+    canvas.drawPath(pathOf(_segmentAt(points, count - 1)), paint);
   }
 }
 

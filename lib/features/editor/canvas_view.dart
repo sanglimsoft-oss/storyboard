@@ -22,6 +22,7 @@ class CanvasView extends ConsumerStatefulWidget {
 
 class _CanvasViewState extends ConsumerState<CanvasView> {
   final _points = <StrokePoint>[];
+  final _liveCache = LiveStrokeCache();
   final _repaint = ValueNotifier(0);
   int? _pointer;
   Frame? _frame;
@@ -123,6 +124,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
             _pointer = e.pointer;
             // Read now: the last stroke may not have rebuilt this widget yet.
             _frame = ref.read(editorProvider(widget.session)).frame;
+            _liveCache.reset();
             _points
               ..clear()
               ..add(_point(e, paper, scale));
@@ -151,6 +153,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                   background: cache.peek(path),
                   onion: onion,
                   points: _points,
+                  cache: _liveCache,
                   repaint: _repaint,
                 ),
               ),
@@ -170,6 +173,7 @@ class _CanvasPainter extends CustomPainter {
     required this.background,
     required this.onion,
     required this.points,
+    required this.cache,
     required Listenable repaint,
   }) : super(repaint: repaint);
 
@@ -179,6 +183,7 @@ class _CanvasPainter extends CustomPainter {
   final ui.Image? background;
   final List<(Frame, OnionLayer)> onion;
   final List<StrokePoint> points;
+  final LiveStrokeCache cache;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -196,6 +201,7 @@ class _CanvasPainter extends CustomPainter {
         state.width,
         state.color,
         state.tool == Tool.eraser,
+        cache,
       ),
     );
   }
